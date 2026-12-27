@@ -18,7 +18,7 @@ page where it appears, with the surrounding text.
 > It is a command-line tool: you use it by typing short commands in a terminal window. If you
 > have never done that, the steps below walk you through it.
 
-## See it in action
+## Examples
 
 ```text
 $ pdfsearch add ~/Documents/Invoices
@@ -45,14 +45,6 @@ You need:
    On Windows, tick **"Add Python to PATH"** in the installer.
 2. **git**, from [git-scm.com](https://git-scm.com/downloads). The tool is installed straight
    from GitHub.
-
-**How to open a terminal:**
-
-| System | How |
-|---|---|
-| Windows | Press the Start key, type **PowerShell**, press Enter |
-| macOS | Press Cmd+Space, type **Terminal**, press Enter |
-| Linux | Press Ctrl+Alt+T (or find "Terminal" in your applications) |
 
 ## Install
 
