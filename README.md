@@ -34,10 +34,44 @@ text layer are then skipped, with a warning. Check it worked with `pdfsearch --v
 | Linux / macOS | Works with the system or Homebrew Python. |
 | Windows | Use Python from python.org or the Microsoft Store and run commands in PowerShell. Quote queries like `'"exact phrase"'` (single quotes outside, double quotes inside). Use `py -m ...` if `python3` is not found. |
 
+## Adding your PDFs
+
+`pdfsearch add` takes the location of your PDFs. Give it one or more **files** and/or
+**folders**. A folder is searched recursively, including subfolders, for `.pdf` files (any
+letter case). Other file types are ignored.
+
+```bash
+pdfsearch add statement.pdf                       # one file
+pdfsearch add jan.pdf feb.pdf mar.pdf             # several files
+pdfsearch add ~/Documents/contracts               # a whole folder, including subfolders
+pdfsearch add ~/Downloads/*.pdf ~/Scans           # shell wildcards work (Linux, macOS)
+pdfsearch add "My Files/Tax Returns"              # quote paths that contain spaces
+```
+
+On **Windows** (PowerShell) use normal Windows paths. Quote them if they contain spaces:
+
+```powershell
+pdfsearch add C:\Users\you\Downloads\statement.pdf
+pdfsearch add "C:\Users\you\My Documents\Scans"
+```
+
+Running Linux inside WSL? Windows drives are under `/mnt/c/`, for example
+`pdfsearch add /mnt/c/Users/you/Downloads`.
+
+What to expect:
+- Your original files are **copied** into the archive and are never modified or moved.
+- The tool only reads what you point it at; it does not scan your disk or watch folders. Run
+  `pdfsearch add` again whenever you have new files. Files already added are skipped
+  (matched by content, not by name), so re-running on the same folder is safe.
+- Password-protected PDFs are skipped. When it finishes it prints a summary such as
+  `done: 12 added, 3 skipped, 0 failed`.
+- Scanned pages are OCR'd automatically if the `[ocr]` extra is installed (the first scan
+  takes a few seconds longer while the OCR engine starts).
+
 ## Quick start
 
 ```bash
-pdfsearch add invoices.pdf reports/          # files or whole folders
+pdfsearch add invoices.pdf reports/          # files and/or folders (see "Adding your PDFs")
 pdfsearch search "contract"                  # whole-word search
 pdfsearch search --prefix consult            # also matches consulting, consultant...
 pdfsearch search '"INV-2026-0042"'           # codes containing '-' need quotes

@@ -40,9 +40,27 @@ def test_full_workflow(make_pdf, tmp_path):
     assert "no matches" in run("search", "consulting")[1]
 
 
-def test_add_folder_recurses(make_pdf, tmp_path):
+def test_add_folder_recurses_and_ignores_case(make_pdf, tmp_path):
     make_pdf("one.pdf", "alpha content in the first file")
-    assert "one.pdf" in run("add", str(tmp_path))[1]
+    make_pdf("TWO.PDF", "bravo content in the second file")
+    (tmp_path / "sub").mkdir()
+    make_pdf("sub/three.pdf", "charlie content in the third file")
+    (tmp_path / "notes.txt").write_text("not a pdf")
+    out = run("add", str(tmp_path))[1]
+    assert "one.pdf" in out and "TWO.PDF" in out and "three.pdf" in out
+    assert "notes.txt" not in out
+    assert "3 added" in out
+
+
+def test_add_empty_folder_warns(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert "no PDF files found" in run("add", str(empty))[1]
+
+
+def test_add_missing_file_fails_clearly(tmp_path):
+    code, out = run("add", str(tmp_path / "nope.pdf"))
+    assert code != 0 and "nope.pdf" in out
 
 
 def test_bad_query_exits_with_help():

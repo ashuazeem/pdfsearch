@@ -15,21 +15,39 @@ DESCRIPTION = """Private, local, searchable PDF archive. Text is kept verbatim.
 Data lives in ~/.pdfsearch (override with PDFSEARCH_HOME). Nothing leaves this machine."""
 
 
+def find_pdfs(path: Path):
+    """A file is used as given; a folder is searched recursively for *.pdf (any letter case)."""
+    if path.is_dir():
+        return sorted(f for f in path.rglob("*") if f.is_file() and f.suffix.lower() == ".pdf")
+    return [path]
+
+
 def cmd_add(a):
+    added = skipped = failed = 0
     with store.open_archive() as con:
         for p in map(Path, a.paths):
-            for f in (sorted(p.rglob("*.pdf")) if p.is_dir() else [p]):
+            files = find_pdfs(p)
+            if p.is_dir() and not files:
+                print(f"warning: no PDF files found in folder: {p}", file=sys.stderr)
+            for f in files:
                 try:
                     status, did, pages, ocr = store.add_pdf(con, f)
                 except Exception as e:  # keep going on a bad file
                     print(f"error: {f}: {e}", file=sys.stderr)
+                    failed += 1
                     continue
                 if status == "duplicate":
                     print(f"skip (already indexed): {f}")
+                    skipped += 1
                 elif status == "encrypted":
                     print(f"skip (password protected): {f}")
+                    skipped += 1
                 else:
                     print(f"[{did}] {f.name}: {pages} pages ({ocr} OCR'd)")
+                    added += 1
+    print(f"done: {added} added, {skipped} skipped, {failed} failed")
+    if failed and not added:
+        sys.exit(1)
 
 
 def cmd_search(a):
@@ -89,7 +107,7 @@ def build_parser():
     ap.add_argument("--version", action="version", version=f"pdfsearch {__version__}")
     sp = ap.add_subparsers(dest="cmd", required=True, metavar="command")
 
-    s = sp.add_parser("add", help="import PDFs (files or folders)")
+    s = sp.add_parser("add", help="import PDFs: file paths and/or folders (searched recursively)")
     s.add_argument("paths", nargs="+")
     s.set_defaults(func=cmd_add)
 

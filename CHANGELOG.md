@@ -5,7 +5,8 @@ versioning: [SemVer](https://semver.org).
 
 ## [Unreleased]
 ### Changed
-- Documentation: install prerequisites, sample output, data location and deletion, Windows notes.
+- `add` now finds `.PDF`/`.Pdf` files in folders (previously skipped on case-sensitive systems), warns on folders with no PDFs and prints a summary.
+- Documentation: how to point the tool at PDFs, install prerequisites, sample output, data location and deletion, Windows notes.
 
 ## [0.2.0] - 2026-12-27
 ### Added
