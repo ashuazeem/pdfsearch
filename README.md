@@ -23,18 +23,21 @@ page where it appears, with the surrounding text.
 ```text
 $ pdfsearch add ~/Documents/Invoices
 [1] invoice-jan.pdf: 2 pages (0 OCR'd)
-[2] invoice-feb.pdf: 1 pages (0 OCR'd)
-done: 2 added, 0 skipped, 0 failed
+done: 1 added, 0 skipped, 0 failed
 
-$ pdfsearch search "consulting"
+$ pdfsearch search "INV-2026-0042"
 [1] invoice-jan.pdf p.1
-    Invoice INV-2026-0042 for >>consulting<< services
-[2] invoice-feb.pdf p.1
-    Monthly >>consulting<< fee, Pune office
+    Invoice number
+    Date : 12 Jan 2026
+  > Reference : >>INV-2026-0042<<
+    Client : Example Traders
+    Amount : 1200 EUR
 ```
 
-Each result shows the document number in brackets, the file name, the page number, and the
-text around your word with the match marked between `>>` and `<<`.
+A search prints each match **together with the lines around it**, so you see the whole entry,
+not just the word. Each result shows the document number in brackets, the file name and the
+page number. The line containing your word is marked with `>`, and the word itself between
+`>>` and `<<`.
 
 ## Before you start
 
@@ -114,8 +117,17 @@ Good to know:
 pdfsearch search contract
 ```
 
-You get a list of matching pages, as in the example above. Only the 20 best matches are shown;
-add `-n 100` to see more.
+You get each matching page with the lines around your word, as in the example above. Choose how
+much to print:
+
+| Option | Effect |
+|---|---|
+| *(none)* | The match plus 4 lines either side: usually the whole entry (a record, an address block, a table row) |
+| `-C 8` | 8 lines either side, for longer entries (`-C 0` = only the matching line) |
+| `--full` | The entire page for every match |
+| `--short` | One compact line per match |
+
+Only the 20 best matches are shown; add `-n 100` to see more.
 
 ### 3. Look at the result
 

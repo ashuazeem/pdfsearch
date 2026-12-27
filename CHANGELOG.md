@@ -4,6 +4,9 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 versioning: [SemVer](https://semver.org).
 
 ## [Unreleased]
+### Added
+- `search` now prints each match with the lines around it by default, so a whole entry is shown. Options: `-C N` (context lines), `--full` (whole page), `--short` (old one-line snippet).
+
 ### Changed
 - `add` now finds `.PDF`/`.Pdf` files in folders (previously skipped on case-sensitive systems), warns on folders with no PDFs and prints a summary.
 - README rewritten for first-time readers (plain-language intro, example session, per-OS install, troubleshooting).

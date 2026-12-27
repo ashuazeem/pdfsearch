@@ -70,3 +70,17 @@ def test_bad_query_exits_with_help():
 
 def test_rm_unknown_id_fails():
     assert run("rm", "99")[0] != 0
+
+
+def test_search_prints_surrounding_lines_and_options(make_pdf):
+    text = "\n".join(["Entry 7", "Ref A-100", "Name : Alpha", "Owner : Beta", "City : Pune",
+                     "Entry 8", "Ref A-200", "Name : Gamma", "Owner : Delta", "City : Oslo"])
+    run("add", str(make_pdf("list.pdf", text)))
+
+    default = run("search", "Gamma")[1]               # whole entry around the match
+    assert "Ref A-200" in default and "Owner : Delta" in default and "> Name : >>Gamma<<" in default
+    narrow = run("search", "Gamma", "-C", "0")[1]
+    assert "Name : >>Gamma<<" in narrow and "Owner : Delta" not in narrow
+    assert "Entry 7" in run("search", "Gamma", "--full")[1]
+    short = run("search", "Gamma", "--short")[1]
+    assert "Name : Gamma" in short.replace(">>", "").replace("<<", "") and "\n    >" not in short

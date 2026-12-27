@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__, store
 from .query import prefix_query
+from .render import format_hit
 
 warnings.filterwarnings("ignore")  # silence third-party deprecation noise
 
@@ -54,14 +55,18 @@ def cmd_search(a):
     query = prefix_query(a.query) if a.prefix else a.query
     try:
         with store.open_archive() as con:
-            rows = store.search(con, query, a.n)
+            rows = store.search(con, query, a.n) if a.short else store.search_pages(con, query, a.n)
     except sqlite3.OperationalError as e:
         sys.exit(f"bad query ({e}). Quote phrases and codes containing '-', "
                  "e.g. '\"INV-2026-0042\"'")
-    for did, name, page, snip in rows:
-        print(f"[{did}] {name} p.{page}\n    {snip.replace(chr(10), ' ')}")
     if not rows:
         print("no matches")
+    for did, name, page, text in rows:
+        if a.short:
+            print(f"[{did}] {name} p.{page}\n    {text.replace(chr(10), ' ')}")
+        else:
+            print(format_hit(did, name, page, text, context=a.context, full=a.full))
+            print()
 
 
 def cmd_list(a):
@@ -116,6 +121,10 @@ def build_parser():
     s.add_argument("-n", type=int, default=20, help="max results (default 20)")
     s.add_argument("--prefix", action="store_true",
                    help="match every word as a prefix (consult -> consulting)")
+    s.add_argument("-C", "--context", type=int, default=4, metavar="LINES",
+                   help="lines of surrounding text to print around each match (default 4)")
+    s.add_argument("--full", action="store_true", help="print the whole page for each match")
+    s.add_argument("--short", action="store_true", help="one short snippet per match")
     s.set_defaults(func=cmd_search)
 
     s = sp.add_parser("list", help="list documents")

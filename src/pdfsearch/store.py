@@ -91,6 +91,14 @@ def search(con, query, limit=20):
            WHERE page_fts MATCH ? ORDER BY rank LIMIT ?""", (query, limit)).fetchall()
 
 
+def search_pages(con, query, limit=20):
+    """Like search(), but returns the whole page text with matches wrapped in >> <<."""
+    return con.execute(
+        """SELECT d.id, d.name, p.page, highlight(page_fts,0,'>>','<<')
+           FROM page_fts p JOIN docs d ON d.id=p.doc
+           WHERE page_fts MATCH ? ORDER BY rank LIMIT ?""", (query, limit)).fetchall()
+
+
 def list_docs(con):
     return con.execute("SELECT id,name,pages,added FROM docs ORDER BY id").fetchall()
 
