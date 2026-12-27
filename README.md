@@ -4,7 +4,6 @@
 
 **Search inside hundreds of PDF files in a second, privately, on your own computer.**
 
-Have you ever known a word, a number or a name was in *one of your PDFs*, but not which one?
 `pdfsearch` reads all your PDFs once, then lets you type a word and shows you every file and
 page where it appears, with the surrounding text.
 
