@@ -1,0 +1,12 @@
+# Never commit documents or the search index
+*.db
+*.egg-info/
+*.pdf
+*.pyc
+.pdfsearch/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+build/
+dist/
