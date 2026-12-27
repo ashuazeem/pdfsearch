@@ -2,159 +2,251 @@
 
 [![CI](https://github.com/ashuazeem/pdfsearch/actions/workflows/ci.yml/badge.svg)](https://github.com/ashuazeem/pdfsearch/actions/workflows/ci.yml)
 
-A local, offline command-line tool that turns folders of PDFs into a fast, full-text
-searchable archive. Works on **Linux, macOS and Windows**.
+**Search inside hundreds of PDF files in a second, privately, on your own computer.**
 
-- Reads each PDF's text layer directly; **OCRs scanned pages locally** (optional extra)
-- Unicode-aware search for space-separated scripts (Latin, Devanagari, Arabic, Greek, ...); see [Languages](#languages)
-- SQLite FTS5 index: fast on thousands of pages, no server, no cloud
-- Results show the document, page number and a highlighted snippet
-- **Nothing leaves your machine**: no network calls, no telemetry
+Have you ever known a word, a number or a name was in *one of your PDFs*, but not which one?
+`pdfsearch` reads all your PDFs once, then lets you type a word and shows you every file and
+page where it appears, with the surrounding text.
+
+- **Private.** Everything stays on your computer. No account, no cloud, no internet needed
+  after installing.
+- **Works with scanned documents too**, if you install the optional OCR add-on (OCR means the
+  computer "reads" a picture of text).
+- **Runs on Linux, macOS and Windows.**
+- **Free and open source** (MIT license).
+
+> It is a command-line tool: you use it by typing short commands in a terminal window. If you
+> have never done that, the steps below walk you through it.
+
+## See it in action
+
+```text
+$ pdfsearch add ~/Documents/Invoices
+[1] invoice-jan.pdf: 2 pages (0 OCR'd)
+[2] invoice-feb.pdf: 1 pages (0 OCR'd)
+done: 2 added, 0 skipped, 0 failed
+
+$ pdfsearch search "consulting"
+[1] invoice-jan.pdf p.1
+    Invoice INV-2026-0042 for >>consulting<< services
+[2] invoice-feb.pdf p.1
+    Monthly >>consulting<< fee, Pune office
+```
+
+Each result shows the document number in brackets, the file name, the page number, and the
+text around your word with the match marked between `>>` and `<<`.
+
+## Before you start
+
+You need:
+
+1. **Python 3.10 or newer.** Check by typing `python3 --version` (on Windows: `py --version`)
+   in a terminal. If it is missing, install it from [python.org](https://www.python.org/downloads/).
+   On Windows, tick **"Add Python to PATH"** in the installer.
+2. **git**, from [git-scm.com](https://git-scm.com/downloads). The tool is installed straight
+   from GitHub.
+
+**How to open a terminal:**
+
+| System | How |
+|---|---|
+| Windows | Press the Start key, type **PowerShell**, press Enter |
+| macOS | Press Cmd+Space, type **Terminal**, press Enter |
+| Linux | Press Ctrl+Alt+T (or find "Terminal" in your applications) |
 
 ## Install
 
-Requires **Python 3.10+** and **git**. There is no PyPI release yet, so install from GitHub.
+Pick the line for your system and run it in the terminal (it installs `pipx`, a helper that
+installs command-line tools cleanly):
+
+| System | Command |
+|---|---|
+| Windows (PowerShell) | `py -m pip install --user pipx` then `py -m pipx ensurepath` |
+| macOS (Homebrew) | `brew install pipx` then `pipx ensurepath` |
+| Ubuntu / Debian | `sudo apt install pipx` then `pipx ensurepath` |
+| Other Linux | `python3 -m pip install --user pipx` then `python3 -m pipx ensurepath` |
+
+**Close the terminal and open a new one**, then:
 
 ```bash
-# 1. install pipx once (an installer that keeps command-line tools isolated)
-python3 -m pip install --user pipx && python3 -m pipx ensurepath     # Windows: py -m pip install --user pipx
-
-# 2. install pdfsearch (open a new terminal first so the PATH change applies)
 pipx install "pdfsearch[ocr] @ git+https://github.com/ashuazeem/pdfsearch"
 ```
 
-Prefer plain pip? `python3 -m pip install "pdfsearch[ocr] @ git+https://github.com/ashuazeem/pdfsearch"`
-(Windows: `py -m pip install ...`).
-
-Drop `[ocr]` for a much smaller install if your PDFs already contain text. Pages without a
-text layer are then skipped, with a warning. Check it worked with `pdfsearch --version`.
-
-| Platform | Notes |
-|---|---|
-| Linux / macOS | Works with the system or Homebrew Python. |
-| Windows | Use Python from python.org or the Microsoft Store and run commands in PowerShell. Quote queries like `'"exact phrase"'` (single quotes outside, double quotes inside). Use `py -m ...` if `python3` is not found. |
-
-## Adding your PDFs
-
-`pdfsearch add` takes the location of your PDFs. Give it one or more **files** and/or
-**folders**. A folder is searched recursively, including subfolders, for `.pdf` files (any
-letter case). Other file types are ignored.
+Check that it worked:
 
 ```bash
-pdfsearch add statement.pdf                       # one file
-pdfsearch add jan.pdf feb.pdf mar.pdf             # several files
-pdfsearch add ~/Documents/contracts               # a whole folder, including subfolders
-pdfsearch add ~/Downloads/*.pdf ~/Scans           # shell wildcards work (Linux, macOS)
-pdfsearch add "My Files/Tax Returns"              # quote paths that contain spaces
+pdfsearch --version
 ```
 
-On **Windows** (PowerShell) use normal Windows paths. Quote them if they contain spaces:
+You should see `pdfsearch 0.2.0` (or a newer number). If you get "command not found", see
+[Troubleshooting](#troubleshooting).
+
+*Smaller install:* if your PDFs already contain selectable text (see
+[Scanned PDFs](#scanned-pdfs-and-languages)), use `pdfsearch @ git+https://...` without
+`[ocr]`.
+
+## Use it in three steps
+
+### 1. Tell it which PDFs to use
+
+`pdfsearch add` takes the location of your PDFs: one or more **files** and/or **folders**. A
+folder is searched including all its subfolders, and only `.pdf` files are used.
+
+```bash
+pdfsearch add statement.pdf                    # one file
+pdfsearch add jan.pdf feb.pdf mar.pdf          # several files
+pdfsearch add ~/Documents/Contracts            # a whole folder (and its subfolders)
+pdfsearch add "My Files/Tax Returns"           # put quotes around paths that contain spaces
+```
+
+On **Windows** use normal Windows paths:
 
 ```powershell
 pdfsearch add C:\Users\you\Downloads\statement.pdf
 pdfsearch add "C:\Users\you\My Documents\Scans"
 ```
 
-Running Linux inside WSL? Windows drives are under `/mnt/c/`, for example
-`pdfsearch add /mnt/c/Users/you/Downloads`.
+(Using Linux inside WSL? Windows drives are under `/mnt/c/`, for example
+`pdfsearch add /mnt/c/Users/you/Downloads`.)
 
-What to expect:
-- Your original files are **copied** into the archive and are never modified or moved.
-- The tool only reads what you point it at; it does not scan your disk or watch folders. Run
-  `pdfsearch add` again whenever you have new files. Files already added are skipped
-  (matched by content, not by name), so re-running on the same folder is safe.
-- Password-protected PDFs are skipped. When it finishes it prints a summary such as
-  `done: 12 added, 3 skipped, 0 failed`.
-- Scanned pages are OCR'd automatically if the `[ocr]` extra is installed (the first scan
-  takes a few seconds longer while the OCR engine starts).
+Good to know:
+- Your original files are **copied** into the tool's archive. They are never changed or moved.
+- The tool only reads what you point it at. It does not scan your computer or watch folders;
+  run `pdfsearch add` again when you have new files. Files it already has are skipped, so
+  re-running on the same folder is safe.
+- Password-protected PDFs are skipped.
 
-## Quick start
+### 2. Search
 
 ```bash
-pdfsearch add invoices.pdf reports/          # files and/or folders (see "Adding your PDFs")
-pdfsearch search "contract"                  # whole-word search
-pdfsearch search --prefix consult            # also matches consulting, consultant...
-pdfsearch search '"INV-2026-0042"'           # codes containing '-' need quotes
-pdfsearch search '"annual report" AND 2026'  # phrases, AND / OR / NOT
-pdfsearch list
-pdfsearch show 3 --page 2                    # extracted text of document 3, page 2
-pdfsearch open 3                             # prints the path of the stored PDF (does not launch a viewer)
-pdfsearch export 3 --output out.txt
-pdfsearch rm 3
+pdfsearch search contract
 ```
 
-A search prints one line per matching page, with the match highlighted between `>>` and `<<`:
+You get a list of matching pages, as in the example above. Only the 20 best matches are shown;
+add `-n 100` to see more.
 
+### 3. Look at the result
+
+```bash
+pdfsearch show 1 --page 2     # print the text of document 1, page 2
+pdfsearch open 1              # print where document 1's PDF file is stored
 ```
-$ pdfsearch search '"INV-2026-0042"'
-[1] invoices.pdf p.1
-    Invoice >>INV-2026-0042<< for consulting services
-```
 
-`[1]` is the document id (use it with `show`, `open`, `export`, `rm`), then the file name and
-page number. Only the 20 best matches are shown; use `-n 100` for more.
+`pdfsearch open` only prints the file's location; open that file in your usual PDF viewer.
 
-Run `pdfsearch --help` for all options. Set `PDFSEARCH_HOME` to keep the archive elsewhere
-(default: `~/.pdfsearch`).
+## All commands
 
-## Search syntax
-
-Search matches **whole words**. Use `*` (or `--prefix`) for word beginnings. Wrap phrases and
-codes that contain punctuation in double quotes. Combine terms with `AND`, `OR`, `NOT` and
-parentheses. Text in other scripts must be searched in that script. Spelling variants
-(common with transliterated text) can be combined: `'colour OR color'`.
-
-## Languages
-
-| Feature | Supported |
+| Command | What it does |
 |---|---|
-| Search in PDFs with a text layer | Scripts that separate words with spaces: Latin (accents ignored), Cyrillic, Greek, Arabic, Hebrew, Devanagari, Tamil, Bengali and similar |
-| Not supported for search | Chinese, Japanese and Thai (no spaces between words) |
-| OCR of scanned pages (`[ocr]` extra) | English / Latin-script text and Chinese only |
+| `pdfsearch add FILES_OR_FOLDERS` | Read PDFs and add them to the searchable archive |
+| `pdfsearch search WORDS` | Find pages containing the words |
+| `pdfsearch list` | List all documents and their numbers |
+| `pdfsearch show NUMBER [--page N]` | Print the extracted text of a document (or one page) |
+| `pdfsearch open NUMBER` | Print where the stored copy of the PDF is |
+| `pdfsearch export NUMBER --output FILE.txt` | Save a document's text to a text file |
+| `pdfsearch rm NUMBER` | Remove a document from the archive |
 
-Cyrillic letters must match exactly (`е` and `ё` are different). Scanned pages in other
-scripts, such as Hindi or Arabic, cannot be read by the bundled OCR models, so only PDFs that
-already contain real text are searchable for those languages.
+`pdfsearch --help` and `pdfsearch COMMAND --help` show every option.
 
-## How it works
+## Search tips
 
-```
- PDF --> text layer --(too little text?)--> local OCR --> SQLite FTS5 index
-                                                           + stored copy of the PDF
-```
+By default a search matches **whole words**: `consult` will not find `consulting`.
 
-Each page is indexed separately, which is why results point to a page number. Importing the
-same file twice is skipped (content hash). Password-protected PDFs are skipped.
+| You want | Type |
+|---|---|
+| Whole word | `pdfsearch search contract` |
+| Beginning of a word | `pdfsearch search --prefix consult` or `pdfsearch search "consult*"` |
+| An exact phrase | `pdfsearch search '"annual report"'` |
+| A code with dashes or punctuation | `pdfsearch search '"INV-2026-0042"'` (**quotes are needed**) |
+| Both words on the same page | `pdfsearch search "invoice AND pune"` |
+| Either word | `pdfsearch search "colour OR color"` (handy for spelling variants) |
+| Exclude a word | `pdfsearch search "invoice NOT draft"` |
+
+Upper and lower case are treated the same. Accents are ignored in Latin text (`cafe` finds
+`café`).
+
+> **Quoting.** Single quotes around the whole query with double quotes inside, like
+> `'"annual report"'`, work in PowerShell, macOS and Linux terminals.
+
+## Scanned PDFs and languages
+
+There are two kinds of PDF:
+
+- **PDFs with selectable text** (made from Word, downloaded from a bank, a website or a form).
+  The text is stored in the file, and the tool reads it directly. This is fast and accurate.
+- **Scanned PDFs** (from a scanner or a phone camera). Each page is just a picture, so there
+  is no text to read. The tool uses **OCR** to read the picture. This needs the optional OCR
+  add-on (`[ocr]` in the install command), runs on your computer, and is slower and less
+  accurate.
+
+If you installed without `[ocr]` and add a scanned PDF, the tool warns you and those pages
+will not be searchable.
+
+| What | Supported |
+|---|---|
+| Searching text in PDFs that have selectable text | Languages that put spaces between words: English and other Latin scripts, Cyrillic, Greek, Arabic, Hebrew, Hindi (Devanagari), Tamil, Bengali and similar |
+| Not supported for searching | Chinese, Japanese, Thai (no spaces between words) |
+| OCR of scanned pages | English / Latin-script text and Chinese only |
+
+For other scripts (for example scanned Hindi or Arabic) only PDFs with selectable text will
+work. Search in the same script as the document: a Hindi PDF needs a Hindi search word. In
+Russian, `е` and `ё` count as different letters.
 
 ## Where your data is stored
 
-Everything lives in one folder: `~/.pdfsearch` (Windows: `C:\Users\<you>\.pdfsearch`), or the folder
-named by `PDFSEARCH_HOME`. It holds `index.db` (the search index and extracted text) and a copy
-of every PDF you added, so each document takes up disk space twice (your original plus the
-copy). `pdfsearch rm ID` removes one document. **To delete everything**, remove that folder
-(`rm -r ~/.pdfsearch`; PowerShell: `Remove-Item -Recurse $HOME\.pdfsearch`).
+Everything is in one folder, `.pdfsearch`, inside your home folder (Windows:
+`C:\Users\<you>\.pdfsearch`). You can choose another place by setting the `PDFSEARCH_HOME`
+environment variable. The folder holds the search index (including all the extracted text) and a
+copy of every PDF you added, so each document takes up disk space twice.
+
+- Remove one document: `pdfsearch rm NUMBER`
+- **Delete everything:** delete that folder (`rm -r ~/.pdfsearch` on Linux/macOS;
+  `Remove-Item -Recurse $HOME\.pdfsearch` in PowerShell)
 
 ## Privacy and responsible use
 
-This repository contains only the tool: **no documents and no index**. PDFs and `*.db` files
-are git-ignored; never commit them.
+The tool makes no network connections and sends nothing anywhere. This repository contains
+only the program, never any documents.
 
-Documents such as registers, statements or forms can contain personal data about real people.
-Use this tool only on documents you are entitled to hold, comply with the law that applies to
-you (for example GDPR or India's DPDP Act), and do not use it to harass, profile or target
-individuals. The archive is **not encrypted**; see [SECURITY.md](SECURITY.md).
+Documents such as registers, statements and forms can contain personal information about real
+people. Use the tool only on documents you are entitled to have, follow the law that applies to
+you (for example GDPR in the EU or the DPDP Act in India), and do not use it to harass, profile
+or target anyone.
+
+The archive is **not encrypted**, only protected by your user account. If your documents are
+sensitive, keep the folder on an encrypted disk. More in [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `pdfsearch: command not found` (or "not recognized") | Close the terminal and open a new one. If it still fails, run `python3 -m pipx ensurepath` (Windows: `py -m pipx ensurepath`), open a new terminal and try again. |
+| `no matches`, but you know the word is there | Search matches whole words: try `--prefix`. Check the spelling. Make sure the PDF was added (`pdfsearch list`). The PDF may be a scan: see [Scanned PDFs](#scanned-pdfs-and-languages). |
+| `bad query` | Put quotes around words containing `-` or other punctuation: `'"INV-2026-0042"'`. |
+| `warning: ... OCR is not installed` | Reinstall with the add-on: `pipx install --force "pdfsearch[ocr] @ git+https://github.com/ashuazeem/pdfsearch"`. |
+| A PDF was skipped as password protected | Remove the password (open it in a PDF viewer and save an unprotected copy), then add it again. |
+| Windows shows garbled non-English text | Use Windows Terminal, or run `chcp 65001` first. |
 
 ## Limitations
 
-- Keyword search only (no fuzzy or semantic matching).
-- OCR quality depends on scan quality; handwriting is not supported.
-- Results are per page, not per record or field.
+- Keyword search only: it does not understand meaning or fix typos.
+- OCR depends on scan quality; handwriting is not supported.
+- Results are per page, not per record or table field.
 
-## Development
+## How it works (for the curious)
+
+For every page the tool takes the text stored in the PDF, or runs OCR if the page has almost
+none, and saves it in a local SQLite full-text index next to a copy of the PDF. Searches query
+that index, which is why they are instant and why results point to a page number.
+
+## Contributing
+
+Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please never
+attach real documents or personal data to an issue. Release notes are in the
+[CHANGELOG](CHANGELOG.md). Licensed under the MIT license.
 
 ```bash
+git clone https://github.com/ashuazeem/pdfsearch && cd pdfsearch
 pip install -e ".[dev]"
 pytest && ruff check .
 ```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [CHANGELOG](CHANGELOG.md). Licensed under MIT.

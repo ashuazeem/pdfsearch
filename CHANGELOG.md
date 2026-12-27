@@ -6,6 +6,7 @@ versioning: [SemVer](https://semver.org).
 ## [Unreleased]
 ### Changed
 - `add` now finds `.PDF`/`.Pdf` files in folders (previously skipped on case-sensitive systems), warns on folders with no PDFs and prints a summary.
+- README rewritten for first-time readers (plain-language intro, example session, per-OS install, troubleshooting).
 - Documentation: how to point the tool at PDFs, install prerequisites, sample output, data location and deletion, Windows notes.
 
 ## [0.2.0] - 2026-12-27
